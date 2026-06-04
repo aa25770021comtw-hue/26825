@@ -1,0 +1,208 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Taiwan Stray Dog Analysis | Editorial</title>
+    <!-- 引入外部庫：GSAP, Leaflet, Chart.js -->
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.2/gsap.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        :root {
+            --bg-color: #0a0a0a;
+            --text-color: #ffffff;
+            --accent-neon: #ff4d00; /* 霓虹橘 */
+            --muted-gray: #333333;
+        }
+        body {
+            background-color: var(--bg-color);
+            color: var(--text-color);
+            font-family: 'Helvetica Neue', Arial, sans-serif;
+            margin: 0;
+            padding: 0;
+            overflow-x: hidden;
+        }
+        .editorial-wrapper {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 100px 50px;
+        }
+        header {
+            border-left: 10px solid var(--accent-neon);
+            padding-left: 30px;
+            margin-bottom: 100px;
+        }
+        h1 {
+            font-size: 5rem;
+            letter-spacing: -2px;
+            margin: 0;
+            text-transform: uppercase;
+        }
+        .author {
+            font-size: 1.2rem;
+            color: var(--accent-neon);
+            font-weight: bold;
+            margin-top: 10px;
+        }
+        .manifesto {
+            font-size: 1.4rem;
+            line-height: 1.6;
+            max-width: 800px;
+            margin-bottom: 80px;
+            color: #aaa;
+        }
+        .section-header {
+            font-size: 2rem;
+            border-bottom: 1px solid var(--muted-gray);
+            padding-bottom: 20px;
+            margin-bottom: 40px;
+            display: flex;
+            justify-content: space-between;
+        }
+        /* 地圖設計 */
+        #interactive-map {
+            height: 600px;
+            width: 100%;
+            background: #111;
+            border-radius: 0;
+            filter: grayscale(1) invert(1) contrast(1.2); /* 濾鏡調整為時尚冷色調 */
+        }
+        .chart-container {
+            margin-top: 100px;
+            height: 700px;
+        }
+        .analysis-card {
+            background: var(--muted-gray);
+            padding: 40px;
+            margin-top: 30px;
+            font-size: 1.1rem;
+            border-top: 5px solid var(--accent-neon);
+        }
+        footer {
+            margin-top: 150px;
+            padding: 50px 0;
+            border-top: 1px solid var(--muted-gray);
+            font-size: 0.8rem;
+            color: #666;
+            text-transform: uppercase;
+            letter-spacing: 2px;
+        }
+    </style>
+</head>
+<body>
+
+<div class="editorial-wrapper">
+    <header>
+        <h1 id="title">Shadow &<br>Silhouette</h1>
+        <p class="author">Curated by 邱峻瑋</p>
+    </header>
+
+    <div class="manifesto">
+        <strong>【前言】</strong><br>
+        在當代社會的繁華輪廓下，遊蕩的生命是那抹揮之不去的深邃陰影。本網頁透過視覺語言解構 113 年臺灣各縣市遊蕩犬分布，這不僅是一份統計，更是一場關於資源、空間與社會責任的視覺辯論。我們運用農業部動物保護資訊網的權威數據與內政部的人口基準，試圖在數字的經緯中織出一幅關於共生的地圖。理解數據的優雅，是我們走向文明進化的第一步，也是這座島嶼必須正視的潮流議題。 [1], [2]
+    </div>
+
+    <section>
+        <div class="section-header">
+            <span>01 / THE SPATIAL DISTRIBUTION</span>
+            <span style="color:var(--accent-neon)">141,584 TOTAL</span>
+        </div>
+        <div id="interactive-map"></div>
+        <div class="analysis-card">
+            <strong>數位分析筆記：</strong> 全國遊蕩犬分佈呈現高度的地區性張力。**臺南市 (19,990)**、**嘉義縣 (16,944)** 與 **高雄市 (10,200)** 構成了一道沈重的南方弧線，三者合計即佔全國總數約 33%。這標誌著農業與城市邊緣地區在動保政策上面臨著最前衛的管理壓力。 [1], [2]
+        </div>
+    </section>
+
+    <section class="chart-container">
+        <div class="section-header">
+            <span>02 / THE DENSITY RANKING</span>
+            <span>PER 100 PEOPLE</span>
+        </div>
+        <canvas id="luxuryChart"></canvas>
+        <div class="analysis-card">
+            <strong>數位分析筆記：</strong> 密度是衡量社會衝擊的黃金指標。全國平均每百人伴隨 **0.605 隻** 游蕩犬。**臺東縣 (4.04)** 與 **嘉義縣 (3.50)** 的高密度顯示出土地廣袤地區的源頭管理困境；相較之下，**臺北市 (0.08)** 的極低密度則反映了高度都市化的排他性與收容效能。 [1], [2]
+        </div>
+    </section>
+
+    <footer>
+        Source: MOA Animal Protection Website (113 Survey) & Ministry of the Interior Statistics. All Rights Reserved.
+    </footer>
+</div>
+
+<script>
+    // 來源數據
+    const dogStats = [
+        { name: "臺南市", count: 19990, density: 1.07, lat: 23.00, lng: 120.20 },
+        { name: "嘉義縣", count: 16944, density: 3.50, lat: 23.45, lng: 120.30 },
+        { name: "高雄市", count: 10200, density: 0.37, lat: 22.62, lng: 120.31 },
+        { name: "屏東縣", count: 10024, density: 1.26, lat: 22.55, lng: 120.54 },
+        { name: "新北市", count: 9982, density: 0.25, lat: 24.91, lng: 121.50 },
+        { name: "南投縣", count: 9644, density: 2.02, lat: 23.90, lng: 120.80 },
+        { name: "彰化縣", count: 9313, density: 0.75, lat: 24.00, lng: 120.50 },
+        { name: "臺東縣", count: 8551, density: 4.04, lat: 22.75, lng: 121.10 },
+        { name: "臺中市", count: 8542, density: 0.30, lat: 24.15, lng: 120.67 },
+        { name: "桃園市", count: 7893, density: 0.34, lat: 24.95, lng: 121.20 },
+        { name: "苗栗縣", count: 7403, density: 1.38, lat: 24.56, lng: 120.82 },
+        { name: "花蓮縣", count: 6983, density: 2.20, lat: 23.97, lng: 121.60 },
+        { name: "雲林縣", count: 4934, density: 0.75, lat: 23.70, lng: 120.40 },
+        { name: "基隆市", count: 3112, density: 0.86, lat: 25.13, lng: 121.74 },
+        { name: "新竹縣", count: 2396, density: 0.41, lat: 24.83, lng: 121.10 },
+        { name: "臺北市", count: 1908, density: 0.08, lat: 25.03, lng: 121.56 },
+        { name: "宜蘭縣", count: 1630, density: 0.36, lat: 24.70, lng: 121.75 },
+        { name: "嘉義市", count: 906, density: 0.34, lat: 23.48, lng: 120.45 },
+        { name: "澎湖縣", count: 520, density: 0.48, lat: 23.57, lng: 119.60 },
+        { name: "新竹市", count: 516, density: 0.11, lat: 24.81, lng: 120.96 },
+        { name: "金門縣", count: 167, density: 0.12, lat: 24.44, lng: 118.37 },
+        { name: "連江縣", count: 26, density: 0.19, lat: 26.15, lng: 119.93 }
+    ];
+
+    // 初始化地圖 (時尚冷調風格)
+    const map = L.map('interactive-map').setView([23.6, 120.8], 7);
+    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png').addTo(map);
+
+    dogStats.forEach(d => {
+        // 根據估計數大小調整半徑與顏色
+        const intensity = d.count / 20000;
+        L.circleMarker([d.lat, d.lng], {
+            radius: 8 + (d.count / 800),
+            fillColor: "#ff4d00",
+            color: "#ff4d00",
+            weight: 1,
+            fillOpacity: 0.2 + (intensity * 0.6)
+        }).addTo(map).bindPopup(`<b>${d.name}</b><br>估計數: ${d.count.toLocaleString()}`);
+    });
+
+    // 初始化時尚橫條圖
+    const sorted = [...dogStats].sort((a,b) => b.density - a.density);
+    new Chart(document.getElementById('luxuryChart'), {
+        type: 'bar',
+        data: {
+            labels: sorted.map(d => d.name),
+            datasets: [{
+                label: 'Density per 100 people',
+                data: sorted.map(d => d.density),
+                backgroundColor: sorted.map(d => d.count > 10000 ? '#ff4d00' : '#444'),
+                borderWidth: 0
+            }]
+        },
+        options: {
+            indexAxis: 'y',
+            responsive: true,
+            maintainAspectRatio: false,
+            scales: {
+                x: { grid: { color: '#222' }, ticks: { color: '#666' } },
+                y: { grid: { display: false }, ticks: { color: '#eee', font: { weight: 'bold' } } }
+            },
+            plugins: { legend: { display: false } }
+        }
+    });
+
+    // GSAP 高級 Reveal 動畫
+    gsap.from("h1", { duration: 1.5, y: 100, opacity: 0, ease: "power4.out" });
+    gsap.from(".manifesto", { duration: 1, opacity: 0, y: 50, delay: 0.5 });
+</script>
+
+</body>
+</html>
